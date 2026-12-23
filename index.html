@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8">
+<title>PSD eNGINNo 3D-iAHU SMART CONTROL Ver1.1</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#ffffff;--panel:#ffffff;--ink:#14242f;--soft:#546673;--line:#d5dde2;--sky:#e9eef0;--act:#0a5c9e;--actink:#ffffff;
+--ok:#0c7a43;--near:#8a6100;--bad:#c62a20;--okb:#dff3e7;--nearb:#fff0bf;--badb:#fde2df}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}button,select{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--act)}button[aria-pressed=true],button.main{background:var(--act);border-color:var(--act);color:var(--actink);font-weight:600}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+input{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;width:100%}
+.ok{color:var(--ok)}.near{color:var(--near)}.bad{color:var(--bad)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+button:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+</style></head><body>
+<style>
+#gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:grid;grid-template-columns:1.25fr minmax(360px,1fr);overflow:auto}
+#gate .pic{background:#e9eef0 url(login.jpg) center/cover}
+#gate form{align-self:center;justify-self:center;width:min(400px,100%);padding:28px 24px;display:grid;gap:14px}
+#gate img{width:220px;height:auto;margin-bottom:10px}#gate h2{font-size:28px;line-height:1.2;margin:0}#gate p{margin:0;color:var(--soft);font-size:14px}#gate label{display:grid;gap:4px;font-size:14px}
+#l-code{font-size:24px;letter-spacing:.35em;text-align:center}#l-msg{min-height:22px;color:var(--ink)!important}
+button:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:820px){#gate{grid-template-columns:1fr;grid-template-rows:26vh auto}#gate form{align-self:start}}
+</style>
+<section id="gate" hidden><div class="pic"></div><form id="l-form" novalidate><img src="logo.png" width="440" height="146" alt="Bhiraj Buri Group"><h2>PSD eNGINNo 3D-iAHU SMART CONTROL</h2><p>Ver1.1 เข้าใช้ด้วยอีเมล @bhirajburi.co.th ที่ Super-Admin อนุมัติแล้ว</p>
+<label>อีเมลบริษัท<input id="l-mail" type="email" autocomplete="email" placeholder="name@bhirajburi.co.th" required></label><label id="l-two" hidden>รหัส 6 หลักจากอีเมล<input id="l-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+<button class="main" id="l-go">ส่งรหัสเข้าอีเมล</button><button type="button" id="l-back" hidden>เปลี่ยนอีเมลหรือขอรหัสใหม่</button><p id="l-msg" role="status"></p></form></section>
+<style>
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;line-height:1.2;margin:0;font-weight:700}header p{margin:0;font-size:13px;color:var(--soft)}
+header>div{flex:1 1 300px}h1 span{font-size:13px;font-weight:500;color:var(--soft);white-space:nowrap}nav{display:flex;gap:6px;flex-wrap:wrap}#logo{height:46px;width:auto;margin-left:6px}
+@media(max-width:760px){header>div{flex:1 1 180px}#logo{height:34px;order:1}nav{order:2;width:100%}nav button{padding:0 10px;font-size:14px}h1{font-size:17px}}
+#banner{background:var(--nearb);padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+</style>
+<header><div><h1>PSD eNGINNo 3D-iAHU SMART CONTROL <span>Ver1.1</span></h1><p id="mode-note">ค่าจำลองจากสเปกแบบ AC-01 ยังไม่ได้ต่อเซนเซอร์จริง</p></div>
+<nav aria-label="หน้า"><button data-page="live">ภาพรวม 3D</button><button data-page="data">ฐานข้อมูล</button><button data-page="setup">ตั้งค่า</button><button data-page="users" hidden>ผู้ใช้</button><button id="signout" hidden>ออกจากระบบ</button></nav><img id="logo" src="logo.png" width="440" height="146" alt="Bhiraj Buri Group"></header>
+<div id="banner" role="status" hidden><span id="banner-text"></span><button id="banner-go">ไปหน้าสำรองข้อมูล</button></div>
+
+<style>
+#live{flex:1;position:relative;overflow:hidden;background:var(--sky);min-height:540px}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft)}
+#views{position:absolute;left:12px;right:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}#views>*{pointer-events:auto}
+#views .gap{flex:1;pointer-events:none}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 9px;min-height:0;line-height:1.25;font-size:13px;white-space:nowrap;text-align:left;box-shadow:0 1px 4px #0002;will-change:transform}
+.tag b{font-size:15px;display:block}.tag i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--soft)}
+.tag i.ok{background:var(--ok)}.tag i.near{background:#e8b100}.tag i.bad{background:var(--bad)}.tag.sel{border:2px solid var(--act)}
+#tip{position:absolute;z-index:5;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:290px;font-size:14px;box-shadow:0 6px 22px #0003}
+#tip b{font-size:16px}#tip table{width:100%;border-collapse:collapse;margin-top:6px}#tip td{padding:3px 0;vertical-align:top}#tip td:last-child{text-align:right}#tip tr.on td{font-weight:700;color:var(--act)}
+#card{position:absolute;left:12px;bottom:12px;width:min(430px,calc(100% - 24px));max-height:calc(100% - 82px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+#card h2{margin:0;font-size:20px;line-height:1.2}#card .sub{color:var(--soft);font-size:13px;margin:0 0 8px}
+#fn{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}#fn button{padding:0 11px;font-size:14px}
+#vals{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}
+#vals div{display:flex;justify-content:space-between;gap:6px;align-items:baseline;border-top:1px solid var(--line);padding:4px 0;font-size:13px}
+#vals b{font-size:15px;white-space:nowrap;border-radius:5px;padding:0 6px}#vals b.ok{background:var(--okb)}#vals b.near{background:var(--nearb)}#vals b.bad{background:var(--badb)}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:8px 0 0;color:var(--soft)}
+@media(max-width:760px){#live{overflow:visible;flex:none;min-height:0;display:flex;flex-direction:column}#stage{position:relative;height:58vh;overflow:hidden}#card{position:static;width:auto;max-height:none;border-width:1px 0;border-radius:0}#views button,#views select{padding:0 9px;font-size:14px}}
+@media(min-width:761px){#stage{position:absolute;inset:0}}
+</style>
+<main id="live"><div id="stage"><canvas id="gl" aria-label="โมเดล 3D ห้องเครื่อง AHU"></canvas><div id="load">กำลังโหลดโมเดล 3D</div><div id="tags"></div>
+<div id="views"><button data-view="all">ทุกเครื่อง</button><button data-view="me1">ห้อง ME1</button><button data-view="me2">ห้อง ME2</button><button id="xray" aria-pressed="true">มองทะลุเครื่อง</button><span class="gap"></span>
+<select id="allfn" aria-label="สั่งทุกเครื่อง"><option value="">สั่งทุกเครื่อง</option><option value="pre">Pre-Cool</option><option value="op">Operation</option><option value="super">Super Cool</option><option value="off">หยุดทั้งหมด</option></select></div>
+<div id="tip" hidden></div></div>
+<section id="card" aria-live="off"><h2 id="c-name"></h2><p class="sub" id="c-sub"></p><div id="fn"></div><div id="vals"></div>
+<p class="key"><span class="ok">เขียว อยู่ในค่าควบคุม</span><span class="near">เหลือง ใกล้เกิน</span><span class="bad">แดง เกินค่าควบคุม</span></p></section></main>
+
+<style>
+.page{padding:20px max(16px,3vw) 60px;width:100%;max-width:1320px;margin:0 auto}
+.page h2{font-size:28px;line-height:1.15;margin:0 0 4px}.page h3{font-size:19px;margin:30px 0 8px}.page p{max-width:70ch;margin:0 0 12px}.muted{color:var(--soft);font-size:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0}.bar label{font-size:13px;color:var(--soft);display:grid;gap:3px}
+.bar select,.bar input{min-width:150px}
+#chart{width:100%;height:260px;display:block}#chart text{fill:var(--soft);font-size:13px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table.t{border-collapse:collapse;width:100%;font-size:14px}.t th,.t td{padding:7px 10px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}.t thead th{border:0;font-weight:600;color:var(--soft);font-size:13px}.t th:first-child,.t td:first-child,.t .l{text-align:left}
+.t input{width:88px;text-align:right}.t td.ok{background:var(--okb)}.t td.near{background:var(--nearb)}.t td.bad{background:var(--badb)}
+.pager{display:flex;gap:10px;align-items:center;margin-top:10px}
+#save-bar{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}.cols label{display:grid;gap:4px;font-size:14px}
+</style>
+<main id="data" class="page" hidden><h2>ฐานข้อมูลการทำงาน</h2><p class="muted" id="db-where"></p>
+<div class="bar"><label>เครื่อง<select id="d-unit"></select></label><label>ตั้งแต่<input type="date" id="d-from"></label><label>ถึง<input type="date" id="d-to"></label><label>กราฟ<select id="d-param"></select></label><button id="d-load">แสดงข้อมูล</button><button id="d-csv" class="main">ดาวน์โหลด CSV</button></div>
+<p id="d-msg" class="muted" role="status"></p>
+<svg id="chart" role="img" aria-label="กราฟแนวโน้ม"></svg>
+<div class="scroll"><table class="t" id="d-table"></table></div><div class="pager"><button id="d-prev">ก่อนหน้า</button><span id="d-page"></span><button id="d-next">ถัดไป</button></div>
+<h3>สำรองข้อมูล</h3><p id="b-next"></p><div class="bar"><button id="b-now">สำรองตอนนี้</button><span id="b-msg" class="muted" role="status"></span></div>
+<div class="scroll"><table class="t" id="b-table"></table></div></main>
+
+<main id="setup" class="page" hidden><h2>ตั้งค่า AHU และ OAU</h2><p class="muted" id="s-who">ค่าที่บันทึกมีผลกับทุกคนที่เปิดหน้านี้</p>
+<div class="bar"><button data-type="AHU">AHU-01 ถึง 05</button><button data-type="OAU">OAHU-01</button></div>
+<div id="s-body"></div>
+<h3>ระบบและค่าจำลอง</h3><div class="cols" id="s-sys"></div>
+<div id="save-bar"><button id="s-save" class="main">บันทึกการตั้งค่า</button><button id="s-undo">ยกเลิกที่แก้</button><button id="s-def">คืนค่าเริ่มต้น</button><span id="s-msg" class="muted" role="status"></span></div></main>
+<main id="users" class="page" hidden><h2>ผู้ใช้งาน</h2><p class="muted">ลงทะเบียนก่อน แล้วกดอนุมัติ ผู้ใช้จึงเข้าระบบได้ Viewer ดูและโหลดข้อมูล, Operator สั่งงานได้, Admin แก้การตั้งค่าได้</p>
+<form id="u-form" class="bar"><label>อีเมลบริษัท<input id="u-mail" type="email" placeholder="name@bhirajburi.co.th" required></label><label>ชื่อ<input id="u-name" maxlength="80" required></label><label>สิทธิ์<select id="u-role"><option value="viewer">Viewer</option><option value="operator">Operator</option><option value="admin">Admin</option></select></label><button class="main">ลงทะเบียน</button></form>
+<p id="u-msg" class="muted" role="status"></p><div class="scroll"><table class="t" id="u-table"></table></div></main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="config.js"></script>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body></html>
