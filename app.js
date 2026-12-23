@@ -24,7 +24,7 @@ const DEFAULTS=()=>({v:1,
  OAU:{pre:{v1:50,v2:0,fan:60,lo:24,hi:25},op:{v1:100,v2:0,fan:80,lo:22,hi:23}},
  lim:{AHU:limits(),OAU:{...limits(),chwr:[8,15],kw:[0,5.5]}},
  rate:Object.fromEntries(UNITS.map(u=>[u.id,u.type==='AHU'?{cfm:10000,g1:38,g2:59,kw:7.5}:{cfm:5600,g1:94,g2:0,kw:5.5}])),
- sys:{near:10,log:5,backup:7,keep:90,chws:7,rat:25.5,rarh:58,fat:33,farh:65}});
+ sys:{wave:1,veil:1,near:10,log:5,backup:7,keep:90,chws:7,rat:25.5,rarh:58,fat:33,farh:65}});
 let cfg=DEFAULTS();
 function fill(base,x){for(const k in base){if(x&&k in x){if(base[k]&&typeof base[k]==='object'&&!Array.isArray(base[k]))fill(base[k],x[k]);else base[k]=x[k]}}return base}
 
@@ -206,7 +206,7 @@ function scene(){
   if(k[1]==='b'){const w=new T.Mesh(new T.TorusGeometry(d*.6,d*.08,8,22),M(0xd24a34));w.position.z=d*1.8;g.add(w)}else{const w=new T.Mesh(new T.BoxGeometry(d*1.5,d*1.2,d*1.1),M(0xf0ad3e));w.position.z=d*2;g.add(w)}frame(g,at,z,x)}
  // machines
  const body={},wheels={},shells=[],hit=[],coils=[];
- const COIL=[0xd9dee1,0x86c9f7,0x1660d6].map(c=>new T.Color(c).convertSRGBToLinear()); // idle light grey, CW01 pale blue, CW02 strong blue
+ const COIL=[0xd9dee1,0x93d3fa,0x0078e6].map(c=>new T.Color(c).convertSRGBToLinear()); // idle light grey, CW01 pale blue, CW02 strong blue
  const place={'01':[30014,-15483,116],'02':[29566,-10207,116],'03':[29566,-5777,116],'04':[29566,-2815,116],'05':[881,-12832,400]};
  const col=n=>n.includes('door')?0xe9eef1:n.includes('filters')?0xf4f1e4:n.includes('wheel')?0x1d78d6:n.includes('damper')?0x9fb0ba:0xb6c1c8;
  for(const u of UNITS){const g=new T.Group(),oa=u.id==='oa';root.add(g);if(!oa){g.position.set(...place[u.id]);if(u.id==='03')g.scale.y=-1}wheels[u.id]=[];
@@ -228,8 +228,8 @@ function scene(){
   for(let i=0;i<n;i++){const a=v[i],b=v[i+1],L=a.distanceTo(b),t=b.clone().sub(a).normalize(),r=dia(i)/2000+.004,p0=a.clone().addScaledVector(t,Math.min(cut(i),L*.5)),p1=b.clone().addScaledVector(t,-Math.min(cut(i+1),L*.5)),h=p0.distanceTo(p1);
    if(h>.002)piece([dir,i,r,...p0.toArray(),...p1.toArray()].join(),()=>{const g=new T.CylinderGeometry(r,r,h,16,1,true);g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),t)));g.translate((p0.x+p1.x)/2,(p0.y+p1.y)/2,(p0.z+p1.z)/2);return g},pipeM[dir],user);
    if(i<n-1&&cut(i+1)){const t2=v[i+2].clone().sub(b).normalize(),c=Math.min(cut(i+1),L*.5),q0=p1,q1=b.clone().addScaledVector(t2,Math.min(cut(i+1),b.distanceTo(v[i+2])*.5)),rb=Math.min(dia(i),dia(i+1))/2000+.004;piece(['b',dir,rb,...q0.toArray(),...q1.toArray()].join(),()=>new T.TubeGeometry(new T.QuadraticBezierCurve3(q0,b,q1),8,rb,16),pipeM[dir],user)}}}
- // air: a soft rippling sheet at each duct mouth, and dashed wave lines running through the machine.
- // Colour follows the owner's sketch: untreated air pale blue; after CW01 teal; after CW02 blue; after both coils indigo.
+ // air: a soft rippling sheet at each duct mouth, and continuous wave lines running through the machine.
+ // Colour follows the owner's sketch: untreated air pale blue; after CW01 teal; after CW02 deep blue; after both coils (Super Cool) violet.
  const AIR=[];const mouth=(u,kind,o,d,w,h,color)=>AIR.push({u,kind,o:V3(o),d:new T.Vector3(...d),w,h,color});
  const cS=0x1b8cf2,cR=0xf08020;
  for(const [u,x,ys,yr,z] of [['04',28840,-2815,-4266,2904],['03',28840,-5777,-7357,2904],['02',28184,-10207,-12970,2854]]){mouth(u,1,[x,ys,z],[-1,0,0],1.2,.44,cS);mouth(u,-1,[x,yr,z],[-1,0,0],1.2,.44,cR)}
@@ -246,19 +246,26 @@ function scene(){
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P0,3));g.setIndex(I);
   return new T.Mesh(g,mat(x,`varying float vS,vY,vW;void main(){float s=position.x;float w=sin(s*9.-uDir*uT*1.9+position.y*2.2+position.z*3.);vec3 p=uO+uD*(s*L-.2)+side()*position.y*uW*wide(s)+vec3(0.,0.,position.z*uH*wide(s)+w*.1*smoothstep(0.,.35,s)+drop(s));vS=s;vY=position.y;vW=w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
    `varying float vS,vY,vW;void main(){float edge=1.-smoothstep(.32,.5,abs(vY));float a=(.16+.46*smoothstep(-.2,1.,vW))*edge*ends(vS)*uOn;gl_FragColor=vec4(uC,a);}`))};
- const TONE={raw:0x7fd4ff,cw1:0x00a3c7,cw2:0x1250e6,both:0x3d00b8};
+ const TONE={raw:0x7fd4ff,cw1:0x00a3c7,cw2:0x006fe6,both:0x5b12c9};
  const toneOf=(u,zone)=>{const f=units[u].fn,c=cfg[UNITS.find(x=>x.id===u).type][f]||{},one=c.v1>0,two=u==='oa'?false:c.v2>0;
   if(zone==='in')return TONE.raw;if(u==='oa')return !one?TONE.raw:f==='pre'?TONE.cw1:TONE.cw2;
   return zone==='mid'?(one?TONE.cw1:TONE.raw):one&&two?TONE.both:two?TONE.cw2:one?TONE.cw1:TONE.raw};
  const waves=[]; // each: one zone of one unit
- const wave=(u,zone,paths,wid=.03)=>{const P0=[],Q0=[],E0=[],M0=[],I=[];let b=0,len=0;for(const {pts,flat,phase=0} of paths){const c=new T.CatmullRomCurve3(pts,false,'catmullrom',.25),L=c.getLength(),n=Math.max(24,Math.ceil(L*46)),out=[];len=Math.max(len,L);
-   for(let i=0;i<=n;i++){const t=i/n,p=c.getPointAt(t),g=c.getTangentAt(t),d=flat||new T.Vector3().crossVectors(g,new T.Vector3(0,1,0)).normalize();out.push(p.addScaledVector(d,Math.sin(t*L*17+phase)*.034*Math.min(1,t*L*6,(1-t)*L*6)))}
-   for(let i=0;i<=n;i++){const o=out[i],k=i<n?out[i+1]:out[i].clone().multiplyScalar(2).sub(out[i-1]);for(const e of [-1,1]){P0.push(o.x,o.y,o.z);Q0.push(k.x,k.y,k.z);E0.push(e);M0.push(i/n*L)}}
+ // the look (1 to 4) is chosen on the settings page: 1 travelling wave, 2 wave with a running light, 3 wave with a fading tail, 4 soft ribbon
+ const waveU={value:1};
+ const wave=(u,zone,paths)=>{const A={position:[],nxt:[],off:[],e:[],m:[],env:[]},I=[];let b=0;for(const {pts,flat,phase=0} of paths){const c=new T.CatmullRomCurve3(pts,false,'catmullrom',.25),L=c.getLength(),n=Math.max(24,Math.ceil(L*46)),P0=[],D0=[];
+   for(let i=0;i<=n;i++){const g=c.getTangentAt(i/n);P0.push(c.getPointAt(i/n));D0.push(flat||new T.Vector3().crossVectors(g,new T.Vector3(0,1,0)).normalize())}
+   for(let i=0;i<=n;i++){const o=P0[i],k=i<n?P0[i+1]:o.clone().multiplyScalar(2).sub(P0[i-1]),x=i/n*L;for(const e of [-1,1]){A.position.push(...o.toArray());A.nxt.push(...k.toArray());A.off.push(...D0[i].toArray());A.e.push(e);A.m.push(x,phase*.9,L/n);A.env.push(Math.min(1,x*7,(L-x)*7))}}
    for(let i=0;i<n;i++){const k=b+i*2;I.push(k,k+1,k+2,k+1,k+3,k+2)}b+=(n+1)*2}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P0,3));g.setAttribute('nxt',new T.Float32BufferAttribute(Q0,3));g.setAttribute('e',new T.Float32BufferAttribute(E0,1));g.setAttribute('m',new T.Float32BufferAttribute(M0,1));g.setIndex(I);
-  const o=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uT:clockU,uOn:{value:0},uC:{value:new T.Color(TONE.raw)}},
-   vertexShader:`attribute vec3 nxt;attribute float e,m;varying float vM;void main(){vec4 a=viewMatrix*vec4(position,1.),b=viewMatrix*vec4(nxt,1.);vec2 t=normalize(b.xy-a.xy+1e-6);a.xy+=vec2(-t.y,t.x)*e*${(wid/2).toFixed(4)};vM=m;gl_Position=projectionMatrix*a;}`,
-   fragmentShader:`uniform float uT,uOn;uniform vec3 uC;varying float vM;void main(){float d=fract(vM/.24-uT*1.3);gl_FragColor=vec4(uC,smoothstep(0.,.07,d)*(1.-smoothstep(.64,.71,d))*uOn);}`}));
+  const g=new T.BufferGeometry();for(const k in A)g.setAttribute(k,new T.Float32BufferAttribute(A[k],k==='e'||k==='env'?1:3));g.setIndex(I);
+  const o=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uT:clockU,uK:waveU,uOn:{value:0},uC:{value:new T.Color(TONE.raw)}},
+   vertexShader:`attribute vec3 nxt,off,m;attribute float e,env;uniform float uT,uK;varying float vD,vE,vA;
+    float w(float x){return sin(x*13.-uT*4.6+m.y)*.042*(.35+.65*env);}
+    void main(){vec4 a=viewMatrix*vec4(position+off*w(m.x),1.),b=viewMatrix*vec4(nxt+off*w(m.x+m.z),1.);vec2 t=normalize(b.xy-a.xy+1e-6);vD=m.x/.95-uT*.75+m.y*.2;
+     float h=uK<1.5?.016:uK<2.5?.017:uK<3.5?.004+.016*fract(vD):.042;a.xy+=vec2(-t.y,t.x)*e*h;vE=e;vA=env;gl_Position=projectionMatrix*a;}`,
+   fragmentShader:`uniform float uOn,uK;uniform vec3 uC;varying float vD,vE,vA;void main(){float d=fract(vD),edge=1.-smoothstep(.55,1.,abs(vE)),a;
+    if(uK<1.5)a=edge;else if(uK<2.5)a=edge*(.38+.62*smoothstep(.3,.72,d)*(1.-smoothstep(.8,1.,d)));else if(uK<3.5)a=edge*smoothstep(.12,.7,d)*(1.-smoothstep(.93,1.,d));else a=(1.-vE*vE)*.62;
+    gl_FragColor=vec4(uC,a*uOn*smoothstep(0.,.5,vA));}`}));
   o.frustumCulled=false;o.renderOrder=6;S.add(o);waves.push({u,zone,o})};
  const Z=new T.Vector3(0,0,1),four=[420,780,1140,1500];
  for(const u of ['01','02','03','04','05']){const [X,Y,H]=place[u],f=u==='03'?-1:1,W=(x,y,z)=>new T.Vector3((X+x)/1000,(Y+y*f)/1000,(H+z)/1000),side=u==='05';
@@ -271,12 +278,12 @@ function scene(){
   wave('oa','in',h.map((z,i)=>({phase:i,pts:[W(2740,z),W(2200,z),W(1690,z)]})));wave('oa','out',h.map((z,i)=>({phase:i,pts:[W(1450,z),W(1200,z),W(930,z)]})));wave('oa','out',[-1,0,1].map(i=>({phase:i,pts:[W(600,900+i*330),W(330,900+i*270),W(20,900+i*220)]})))}
  // three lines at every duct mouth, drawn in for return and out for supply
  for(const x of AIR){const sd=new T.Vector3().crossVectors(x.d,Z).normalize(),flat=sd.clone().add(new T.Vector3(0,0,.8)).normalize(),at=(k,c)=>x.o.clone().addScaledVector(x.d,k).addScaledVector(sd,c*x.w*.72);
-  wave(x.u,x.kind>0?'out':'in',[-.5,0,.5].map(c=>{const p=[at(-.3,c),at(.6,c),at(1.6,c)];return {flat,pts:x.kind>0?p:p.reverse()}}),.036)}
+  wave(x.u,x.kind>0?'out':'in',[-.5,0,.5].map(c=>{const p=[at(-.3,c),at(.6,c),at(1.6,c)];return {flat,pts:x.kind>0?p:p.reverse()}}))}
  const sheets=AIR.map(x=>{const o=sheet(x);o.frustumCulled=false;o.renderOrder=5;S.add(o);return o}),want=new T.Color();
- const flow=t=>{clockU.value=t;for(const {o,users} of pieces.values())o.visible=users.some(x=>live[x.u][x.v]>2);
+ const flow=t=>{clockU.value=t;waveU.value=clamp(Math.round(cfg.sys.wave)||1,1,4);for(const {o,users} of pieces.values())o.visible=users.some(x=>live[x.u][x.v]>2);
   for(const c of coils){const tone=c.u==='oa'?(units.oa.fn==='pre'?1:2):c.v==='v1'?1:2;c.m.color.lerpColors(COIL[0],COIL[tone],clamp((live[c.u][c.v]||0)/12,0,1))}
   const paint=(o,u,zone,k)=>{const on=clamp(live[u].cfm/2500,0,1);o.visible=on>.02;o.material.uniforms.uOn.value=on*k;o.material.uniforms.uC.value.lerp(want.set(toneOf(u,zone)),.06)};
-  for(const w of waves)paint(w.o,w.u,w.zone,1);AIR.forEach((x,i)=>paint(sheets[i],x.u,x.kind>0?'out':'in',.55))};
+  for(const w of waves)paint(w.o,w.u,w.zone,1);AIR.forEach((x,i)=>paint(sheets[i],x.u,x.kind>0?'out':'in',cfg.sys.veil?.42:0))};
  // camera
  const orb=new T.OrbitControls(cam,cv);orb.enableDamping=true;orb.maxPolarAngle=1.5;orb.minDistance=3;orb.maxDistance=90;
  let go=null;const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -287,7 +294,8 @@ function scene(){
  const VIEW={all:[V(17.2,-8.6,1),18.6,-10,46],me1:[V(31.6,-9.3,1.6),10.4,-42,36],me2:[V(2.3,-9,1.1),7.6,36,36]};let view='all';
  const look=(n,cut)=>{view=n;all('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===n));if(VIEW[n])aim(...VIEW[n],cut);else{const b=body[n];aim(b.c,3.9,n==='03'?-35:n==='05'?160:n==='oa'?150:-150+360,28,cut)}};
  all('[data-view]').forEach(b=>b.onclick=()=>look(b.dataset.view));fly=id=>look(id);orb.addEventListener('start',()=>go=null);
- size=()=>{const w=$('stage').clientWidth,h=$('stage').clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();pxU.value=h*R.getPixelRatio()/Math.tan(cam.fov*Math.PI/360)/2;look(view,true)};
+ let sw=0,sh=0; // same size again (back from another page): keep the camera where the user left it
+ size=()=>{const w=$('stage').clientWidth,h=$('stage').clientHeight;if(!w||!h||(w===sw&&h===sh))return;sw=w;sh=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();pxU.value=h*R.getPixelRatio()/Math.tan(cam.fov*Math.PI/360)/2;look(view,true)};
  new ResizeObserver(()=>size()).observe($('stage'));
  const ray=new T.Raycaster(),m2=new T.Vector2(),pick=e=>{const r=cv.getBoundingClientRect();m2.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(m2,cam);return ray.intersectObjects(hit)[0]?.object.userData.id||null};
  cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons){const id=pick(e);cv.style.cursor=id?'pointer':'grab';over(id,e)}});cv.addEventListener('pointerleave',()=>over(null));
@@ -300,7 +308,7 @@ function scene(){
   for(const u of UNITS){a.copy(body[u.id].top).project(cam);seen.push({t:tags[u.id],x:(a.x+1)/2*w,y:(1-a.y)/2*h,z:a.z})}
   seen.sort((p,q)=>q.y-p.y);seen.forEach((p,i)=>{for(const q of seen.slice(0,i))if(!q.out&&Math.abs(p.x-q.x)<142&&p.y>q.y-52)p.y=q.y-52; // names never cover each other
    p.out=p.z>1||p.x<-60||p.x>w+60||p.y<20||p.y>h+60;p.t.style.visibility=p.out?'hidden':'';p.t.style.left=p.x+'px';p.t.style.top=p.y+'px'})};
- size();look('all',true);$('load').hidden=true;requestAnimationFrame(draw)}
+ size();$('load').hidden=true;requestAnimationFrame(draw)}
 
 // ---------- 7 database page
 let rows=[],at=0;const PER=60;
@@ -333,11 +341,22 @@ let type='AHU',dirty=false,draft=null;
 const get=(o,p)=>p.split('.').reduce((a,k)=>a?.[k],o),set=(o,p,v)=>{const k=p.split('.'),l=k.pop();get(o,k.join('.'))[l]=v};
 const inp=(p,name,min=0,max=100,st='any')=>`<input type="number" id="f-${p.replace(/\./g,'-')}" data-p="${p}" min="${min}" max="${max}" step="${st}" aria-label="${esc(name)}" value="${get(draft,p)??''}">`;
 const SYS=[['near','แถบเหลืองก่อนถึงขีดจำกัด (%)',1,45],['log','บันทึกข้อมูลทุก (นาที)',1,60],['backup','สำรองข้อมูลทุก (วัน)',1,60],['keep','เก็บข้อมูลดิบไว้ (วัน)',14,365],['chws','จำลอง: CHWS (°C)',3,20],['rat','จำลอง: Return Air (°C)',15,40],['rarh','จำลอง: Return Air (%RH)',10,100],['fat','จำลอง: Fresh Air (°C)',10,45],['farh','จำลอง: Fresh Air (%RH)',10,100]];
+// air look, with moving samples drawn the same way as in the 3D view
+const WAVES=['คลื่นต่อเนื่อง','คลื่นมีแสงวิ่ง','คลื่นหางจาง','ริบบิ้นนุ่ม'],airBox=document.createElement('section');airBox.id='s-air';document.querySelector('#setup [data-type]').parentElement.before(airBox);
+{const c=document.createElement('style');c.textContent='.waves{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.waves label{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:14px}.waves label:has(:checked){border:2px solid var(--act);padding:9px;font-weight:600}.waves canvas{width:100%;height:84px;background:#e2ddd1;border-radius:6px}.waves span{display:flex;gap:8px;align-items:center}.waves input{width:18px;min-height:18px;height:18px;margin:0}#s-air>label{display:inline-grid;gap:4px;font-size:14px;margin-top:14px}';document.head.append(c)}
+function drawAir(){airBox.innerHTML=`<h3>เส้นลมในภาพ 3D</h3><p class="muted">เลือกแบบแล้วกดบันทึก ทุกคนจะเห็นแบบเดียวกัน</p><div class="waves">${WAVES.map((n,i)=>`<label><canvas data-w="${i+1}"></canvas><span><input type="radio" name="wave" id="f-wave-${i+1}" data-p="sys.wave" value="${i+1}" aria-label="${n}"${draft.sys.wave===i+1?' checked':''}>${i+1} ${n}</span></label>`).join('')}</div><label>ม่านลมจางที่ปากท่อ<select id="f-sys-veil" data-p="sys.veil"><option value="1"${draft.sys.veil?' selected':''}>แสดง</option><option value="0"${draft.sys.veil?'':' selected'}>ไม่แสดง</option></select></label>`}
+const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+function sample(now){requestAnimationFrame(sample);if(page!=='setup'||document.hidden)return;const t=matchMedia('(prefers-reduced-motion:reduce)').matches?0:now/1e3;
+ for(const c of airBox.querySelectorAll('canvas')){const w=c.clientWidth,h=c.clientHeight,r=Math.min(devicePixelRatio,2);if(!w)continue;if(c.width!==Math.round(w*r)){c.width=w*r;c.height=h*r}const g=c.getContext('2d'),k=+c.dataset.w;g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);g.lineCap='round';
+  for(let j=0;j<3;j++){const y=x=>h*(.24+j*.26)+Math.sin(x/w*2.1*13-t*4.6+j*.9)*6;g.strokeStyle=['#7fd4ff','#00a3c7','#006fe6'][j];
+   if(k===4){g.globalAlpha=.55;g.lineWidth=9;g.lineCap='butt';g.lineJoin='round';g.beginPath();for(let x=4;x<w-4;x+=3)g.lineTo(x,y(x));g.stroke();continue}
+   for(let x=4;x<w-4;x+=4){const d=((x/w*2.1/.95-t*.75+j*.18)%1+1)%1;g.globalAlpha=(k===1?1:k===2?.38+.62*smooth(.3,.72,d)*(1-smooth(.8,1,d)):k===3?smooth(.12,.7,d)*(1-smooth(.93,1,d)):.5)*smooth(0,.08,x/w)*(1-smooth(.92,1,x/w));g.lineWidth=k===4?9:k===3?1+3.4*d:3;g.lineCap=k===4?'butt':'round';g.beginPath();g.moveTo(x,y(x));g.lineTo(x+4,y(x+4));g.stroke()}}}}
+requestAnimationFrame(sample);
 function drawSetup(){if(!dirty)draft=JSON.parse(JSON.stringify(cfg));const A=type==='AHU',us=UNITS.filter(u=>u.type===type);all('[data-type]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.type===type));
  $('s-body').innerHTML=`<h3>ฟังก์ชันการทำงาน</h3><div class="scroll"><table class="t"><thead><tr><th>ฟังก์ชัน</th>${A?'<th>CW01 (%)</th><th>CW02 (%)</th>':'<th>น้ำเย็นเข้า (%)</th>'}<th>EC Fan (%)</th><th>Setpoint ต่ำ (°C)</th><th>Setpoint สูง (°C)</th></tr></thead><tbody>${Object.keys(draft[type]).map(f=>`<tr><td>${FN[f]}</td>${(A?['v1','v2','fan','lo','hi']:['v1','fan','lo','hi']).map(k=>`<td>${inp(`${type}.${f}.${k}`,FN[f]+' '+k)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
  <h3>พิกัดเครื่อง</h3><div class="scroll"><table class="t"><thead><tr><th>เครื่อง</th><th>ลม (CFM)</th>${A?'<th>CW01 (GPM)</th><th>CW02 (GPM)</th>':'<th>น้ำเย็น (GPM)</th>'}<th>มอเตอร์พัดลม (kW)</th></tr></thead><tbody>${us.map(u=>`<tr><td>${u.name}</td>${(A?['cfm','g1','g2','kw']:['cfm','g1','kw']).map(k=>`<td>${inp(`rate.${u.id}.${k}`,u.name+' '+k,0,100000)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
  <h3>ค่าควบคุม</h3><p class="muted">เว้นว่างได้ถ้าไม่ต้องการจำกัดด้านนั้น Supply Air Temp ใช้ Setpoint ของแต่ละฟังก์ชัน ส่วนวาล์ว น้ำ และความเร็วพัดลมเทียบกับค่าที่สั่ง</p><div class="scroll"><table class="t"><thead><tr><th>ค่า</th><th>ต่ำสุด</th><th>สูงสุด</th></tr></thead><tbody>${P.filter(p=>p[0] in draft.lim[type]&&(A||p[0]!=='cw2')).map(p=>`<tr><td>${p[1]} (${p[2]})</td><td>${inp(`lim.${type}.${p[0]}.0`,p[1]+' ต่ำสุด',-50,1e6)}</td><td>${inp(`lim.${type}.${p[0]}.1`,p[1]+' สูงสุด',-50,1e6)}</td></tr>`).join('')}</tbody></table></div>`;
- $('s-sys').innerHTML=SYS.map(([k,n,a,b])=>`<label>${n}${inp('sys.'+k,n,a,b)}</label>`).join('')}
+ drawAir();$('s-sys').innerHTML=SYS.map(([k,n,a,b])=>`<label>${n}${inp('sys.'+k,n,a,b)}</label>`).join('')}
 $('setup').addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;set(draft,p,e.target.value===''?null:+e.target.value);dirty=true;$('s-msg').textContent='มีการแก้ไขที่ยังไม่บันทึก'});
 all('[data-type]').forEach(b=>b.onclick=()=>{type=b.dataset.type;drawSetup()});
 $('s-undo').onclick=()=>{dirty=false;drawSetup();$('s-msg').textContent='กลับเป็นค่าที่บันทึกไว้'};
