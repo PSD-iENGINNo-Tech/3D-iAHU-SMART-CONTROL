@@ -33,12 +33,12 @@ button:disabled,select:disabled{opacity:.5;cursor:not-allowed}
 <style>
 header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line)}
 h1{font-size:20px;line-height:1.2;margin:0;font-weight:700}header p{margin:0;font-size:13px;color:var(--soft)}
-header>div{flex:1 1 300px}h1 span{font-size:13px;font-weight:500;color:var(--soft);white-space:nowrap}nav{display:flex;gap:6px;flex-wrap:wrap}#logo{height:46px;width:auto;margin-left:6px}
-@media(max-width:760px){header>div{flex:1 1 180px}#logo{height:34px;order:1}nav{order:2;width:100%}nav button{padding:0 10px;font-size:14px}h1{font-size:17px}}
+header>div{flex:1 1 300px}h1 span{font-size:13px;font-weight:500;color:var(--soft);white-space:nowrap}nav{display:flex;gap:6px;flex-wrap:wrap}#logo{height:46px;width:auto}
+@media(max-width:760px){header>div{flex:1 1 180px}#logo{height:32px}nav{width:100%}nav button{padding:0 10px;font-size:14px}h1{font-size:17px}}
 #banner{background:var(--nearb);padding:8px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 </style>
-<header><div><h1>PSD eNGINNo 3D-iAHU SMART CONTROL <span>Ver1.1</span></h1><p id="mode-note">ค่าจำลองจากสเปกแบบ AC-01 ยังไม่ได้ต่อเซนเซอร์จริง</p></div>
-<nav aria-label="หน้า"><button data-page="live">ภาพรวม 3D</button><button data-page="data">ฐานข้อมูล</button><button data-page="setup">ตั้งค่า</button><button data-page="users" hidden>ผู้ใช้</button><button id="signout" hidden>ออกจากระบบ</button></nav><img id="logo" src="logo.png" width="440" height="146" alt="Bhiraj Buri Group"></header>
+<header><img id="logo" src="logo.png" width="440" height="146" alt="Bhiraj Buri Group"><div><h1>PSD eNGINNo 3D-iAHU SMART CONTROL <span>Ver1.1</span></h1><p id="mode-note">ค่าจำลองจากสเปกแบบ AC-01 ยังไม่ได้ต่อเซนเซอร์จริง</p></div>
+<nav aria-label="หน้า"><button data-page="live">ภาพรวม 3D</button><button data-page="data">ฐานข้อมูล</button><button data-page="setup">ตั้งค่า</button><button data-page="users" hidden>ผู้ใช้</button><button id="signout" hidden>ออกจากระบบ</button></nav></header>
 <div id="banner" role="status" hidden><span id="banner-text"></span><button id="banner-go">ไปหน้าสำรองข้อมูล</button></div>
 
 <style>
@@ -102,5 +102,5 @@ table.t{border-collapse:collapse;width:100%;font-size:14px}.t th,.t td{padding:7
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="config.js"></script>
 <script src="model.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=1.1.2"></script>
 </body></html>

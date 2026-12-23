@@ -197,7 +197,7 @@ function scene(){
  // building; columns light grey as asked
  put('room_slab',M(0xd9d5cb));put('room_walls',M(0xf3f1ec),root,true);put('room_columns',M(0xd3d7da),root,true);put('room_pads',M(0xc3c3bd),root,true);
  for(const n in IAHU_MESH)if(n.startsWith('duct_'))put(n,M(n.includes('sad')?0x8fc1ec:n.includes('rad')?0xf0bd88:n.includes('fad')?0x9ad594:0xc2c7c6),root,true);
- for(const n of ['me1','me2']){put('pipe_chs_'+n,M(0x5aa9f0,{transparent:true,opacity:.34,depthWrite:false}));put('pipe_chr_'+n,M(0xf58a60,{transparent:true,opacity:.34,depthWrite:false}))}
+ for(const n of ['me1','me2']){for(const k of ['chs','chr'])put('pipe_'+k+'_'+n,M(0xdde2e5,{transparent:true,opacity:.6}))}
  for(const y of [-7478,-9723]){const a=put('exfan',M(0xa9bab0),root,true),b=put('exduct',M(0xc2c7c6),root,true);a.position.set(4577,y,0);b.position.set(4577,y,0)}
  const frame=(o,at,z,x)=>{const Z=new T.Vector3(...z),X=new T.Vector3(...x),Y=new T.Vector3().crossVectors(Z,X);o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,Y,Z));o.position.set(...at);root.add(o)};
  const cyl=(r,h,c)=>new T.Mesh(new T.CylinderGeometry(r,r,h,20),M(c));
@@ -205,30 +205,61 @@ function scene(){
   const d=+k.slice(2),g=new T.Group(),b=cyl(d*.85,k[1]==='b'?58:d*1.6,k[1]==='b'?0x6f8796:0xb08a4a);b.rotation.z=Math.PI/2;g.add(b);const st=cyl(d*.14,d*1.4,0x9aa5ab);st.rotation.x=Math.PI/2;st.position.z=d*1.1;g.add(st);
   if(k[1]==='b'){const w=new T.Mesh(new T.TorusGeometry(d*.6,d*.08,8,22),M(0xd24a34));w.position.z=d*1.8;g.add(w)}else{const w=new T.Mesh(new T.BoxGeometry(d*1.5,d*1.2,d*1.1),M(0xf0ad3e));w.position.z=d*2;g.add(w)}frame(g,at,z,x)}
  // machines
- const body={},wheels={},shells=[],hit=[];
+ const body={},wheels={},shells=[],hit=[],coils=[];
+ const COIL=[new T.Color(0xd9dee1).convertSRGBToLinear(),new T.Color(0x1f8df0).convertSRGBToLinear()]; // idle light grey, working blue
  const place={'01':[30014,-15483,116],'02':[29566,-10207,116],'03':[29566,-5777,116],'04':[29566,-2815,116],'05':[881,-12832,400]};
- const col=n=>n.includes('door')?0xe9eef1:n.includes('coil')?0xc98a5c:n.includes('filters')?0xf4f1e4:n.includes('wheel')?0x1d78d6:n.includes('damper')?0x9fb0ba:0xb6c1c8;
+ const col=n=>n.includes('door')?0xe9eef1:n.includes('filters')?0xf4f1e4:n.includes('wheel')?0x1d78d6:n.includes('damper')?0x9fb0ba:0xb6c1c8;
  for(const u of UNITS){const g=new T.Group(),oa=u.id==='oa';root.add(g);if(!oa){g.position.set(...place[u.id]);if(u.id==='03')g.scale.y=-1}wheels[u.id]=[];
   for(const n in IAHU_MESH){if(!n.startsWith(oa?'o.':'a.'))continue;const side=u.id==='05'&&(n==='a.casing'||n==='a.damper'),src=side?n.replace('a.','a5.'):n;
-   const shell=/casing|door/.test(n),m=shell?new T.MeshStandardMaterial({color:new T.Color(n.includes('door')?0xe9eef1:0xc3cdd3).convertSRGBToLinear(),roughness:.6,metalness:.1,side:T.DoubleSide,transparent:true}):M(col(n));
+   const shell=/casing|door/.test(n),m=shell?new T.MeshStandardMaterial({color:new T.Color(n.includes('door')?0xe9eef1:0xc3cdd3).convertSRGBToLinear(),roughness:.6,metalness:.1,side:T.DoubleSide,transparent:true}):n.includes('coil')?new T.MeshStandardMaterial({color:COIL[0].clone(),roughness:.6,metalness:.05,side:T.DoubleSide}):M(col(n));
+   if(n.includes('coil'))coils.push({u:u.id,v:n==='a.coil_main'?'v2':'v1',m}); // CW01 is the return-air side coil, CW02 the fan side
    if(n.includes('wheel')){const q=G(src);q.computeBoundingBox();const c=q.boundingBox.getCenter(new T.Vector3()),h=new T.Group();h.position.copy(c);const o=new T.Mesh(q,m);o.position.copy(c).negate();h.add(o);g.add(h);wheels[u.id].push(h)}
    else{const o=put(src,m,g,shell);if(shell)shells.push(o)}}
   g.updateMatrixWorld(true);const bx=new T.Box3().setFromObject(g);const s=bx.getSize(new T.Vector3()),c=bx.getCenter(new T.Vector3()),h=new T.Mesh(new T.BoxGeometry(s.x,s.y,s.z),new T.MeshBasicMaterial({visible:false}));h.position.copy(c);h.userData.id=u.id;S.add(h);hit.push(h);body[u.id]={c,s,top:new T.Vector3(c.x,c.y,bx.max.z+(u.room==='ME1'?1.55:.5))}}
  const xray=on=>{for(const o of shells){o.material.opacity=on?.2:1;o.material.depthWrite=!on;o.renderOrder=on?2:0}};xray(true);
  $('xray').onclick=e=>{const on=e.target.getAttribute('aria-pressed')!=='true';e.target.setAttribute('aria-pressed',on);xray(on)};
- // moving water (dots share one clock from the source, so shared headers line up) and air arrows
- const mk=(pts,rev)=>{const v=pts.map(p=>new T.Vector3(...p).multiplyScalar(.001)),L=[0];for(let i=1;i<v.length;i++)L.push(L[i-1]+v[i].distanceTo(v[i-1]));return {v,L,len:L[L.length-1],rev}};
- const runs=[],up=new T.Vector3(0,1,0),geoDrop=new T.ConeGeometry(.075,.24,10),geoAir=new T.ConeGeometry(.17,.5,12);
- const addRun=(u,test,pts,color,gap,speed,g,rev)=>{const r=mk(pts,rev),n=Math.ceil(r.len/gap)+1,o=new T.InstancedMesh(g,new T.MeshBasicMaterial({color:new T.Color(color).convertSRGBToLinear()}),n);o.frustumCulled=false;S.add(o);runs.push({...r,u,test,gap,speed,o,n})};
- for(const k in IAHU_ROUTES){const u=k.slice(0,2),s=k[2]==='s',c='v'+k[3];addRun(u,v=>v[c]>2,IAHU_ROUTES[k],s?0x0b6fe0:0xe4481a,.7,1.5,geoDrop,!s)}
- const air={'04':[[[30016,-2815,2904],[28840,-2815,2904],[26600,-2815,2700]],[[26600,-4266,2700],[28840,-4266,2904],[32519,-4266,2904]]],'03':[[[30016,-5777,2904],[28840,-5777,2904],[26600,-5777,2700]],[[26600,-7357,2700],[28840,-7357,2904],[31085,-7357,2904]]],'02':[[[30016,-10207,2854],[28184,-10207,2854],[26000,-10207,2650]],[[26000,-12970,2650],[28184,-12970,2854],[31085,-12970,2854]]],
-  '01':[[[30464,-15483,2854],[30464,-17840,2854],[30464,-19800,2600]],[[37900,-15483,2650],[35904,-15483,2854],[33244,-15483,2854]]],'05':[[[1340,-14100,1150],[1340,-15060,1854],[1340,-15850,1854],[1340,-17900,1600]],[[3800,-17900,1600],[3800,-15850,1854],[3800,-15060,1854],[3800,-14100,1150]]],oa:[[[3600,-5215,1300],[4100,-5215,1578],[5872,-5215,1578],[8000,-5215,1400]],[[-1700,-5215,900],[400,-5215,900]]]};
- for(const u in air)air[u].forEach((p,i)=>addRun(u,v=>v.cfm>200,p,u==='oa'?(i?0x8a9aa3:0x35a853):i?0xef8b2c:0x35a4f0,1,1.8,geoAir));
- const m4=new T.Matrix4(),q4=new T.Quaternion(),one=new T.Vector3(1,1,1),dir=new T.Vector3(),pos=new T.Vector3();
- const flow=t=>{for(const r of runs){const on=r.test(live[r.u]);r.o.visible=on;if(!on)continue;const d=(t*r.speed)%r.gap;let j=0;
-   for(let i=0;i<r.n;i++){let s=r.rev?((r.len%r.gap)+d)%r.gap+i*r.gap:d+i*r.gap;if(s>r.len){r.o.setMatrixAt(i,m4.makeScale(0,0,0));continue}if(!i)j=0;while(j<r.L.length-2&&r.L[j+1]<s)j++;
-    const a=r.v[j],b=r.v[j+1],k=(s-r.L[j])/(r.L[j+1]-r.L[j]);pos.lerpVectors(a,b,k);dir.subVectors(b,a).normalize();q4.setFromUnitVectors(up,dir);r.o.setMatrixAt(i,m4.compose(pos,q4,one))}
-   r.o.instanceMatrix.needsUpdate=true}};
+ // water: a pipe run takes its colour only while a unit it feeds has that coil's valve open; otherwise it stays light grey
+ const pipeM={s:M(0x1470e0,{roughness:.45}),r:M(0xe8602c,{roughness:.45})},pieces=new Map(),V3=p=>new T.Vector3(...p).multiplyScalar(.001);
+ const piece=(key,make,mat,user)=>{let x=pieces.get(key);if(!x){x={o:new T.Mesh(make(),mat),users:[]};S.add(x.o);pieces.set(key,x)}x.users.push(user)};
+ for(const k in IAHU_ROUTES){const u=k.slice(0,2),dir=k[2],coil=k[3],me2=u==='oa'||u==='05';let pts=IAHU_ROUTES[k].map(p=>[...p]);if(dir==='r')pts.reverse(); // now source first
+  if(me2)pts.splice(1,0,[pts[0][0],-1300,pts[0][2]]);const n=pts.length-1,end=u==='oa'?89:coil==='1'?60:73;
+  const dia=i=>me2?(i<1?168:u==='oa'?(i<4?114:89):i<5?114:end):i<2?168:i<3?114:i<n-3?89:end; // sizes on drawing AC-01
+  const user={u,v:'v'+coil},v=pts.map(V3),cut=(i)=>{if(i<=0||i>=n)return 0;const d=Math.min(dia(i-1),dia(i));return v[i-1].clone().sub(v[i]).normalize().dot(v[i+1].clone().sub(v[i]).normalize())<-.99?0:1.35*d/1000};
+  for(let i=0;i<n;i++){const a=v[i],b=v[i+1],L=a.distanceTo(b),t=b.clone().sub(a).normalize(),r=dia(i)/2000+.004,p0=a.clone().addScaledVector(t,Math.min(cut(i),L*.5)),p1=b.clone().addScaledVector(t,-Math.min(cut(i+1),L*.5)),h=p0.distanceTo(p1);
+   if(h>.002)piece([dir,i,r,...p0.toArray(),...p1.toArray()].join(),()=>{const g=new T.CylinderGeometry(r,r,h,16,1,true);g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),t)));g.translate((p0.x+p1.x)/2,(p0.y+p1.y)/2,(p0.z+p1.z)/2);return g},pipeM[dir],user);
+   if(i<n-1&&cut(i+1)){const t2=v[i+2].clone().sub(b).normalize(),c=Math.min(cut(i+1),L*.5),q0=p1,q1=b.clone().addScaledVector(t2,Math.min(cut(i+1),b.distanceTo(v[i+2])*.5)),rb=Math.min(dia(i),dia(i+1))/2000+.004;piece(['b',dir,rb,...q0.toArray(),...q1.toArray()].join(),()=>new T.TubeGeometry(new T.QuadraticBezierCurve3(q0,b,q1),8,rb,16),pipeM[dir],user)}}}
+ // air at the duct mouths, in three looks to choose from: 1 wave lines, 2 soft mist, 3 rippling sheet
+ const AIR=[];const mouth=(u,kind,o,d,w,h,color)=>AIR.push({u,kind,o:V3(o),d:new T.Vector3(...d),w,h,color});
+ const cS=0x1b8cf2,cR=0xf08020;
+ for(const [u,x,ys,yr,z] of [['04',28840,-2815,-4266,2904],['03',28840,-5777,-7357,2904],['02',28184,-10207,-12970,2854]]){mouth(u,1,[x,ys,z],[-1,0,0],1.2,.44,cS);mouth(u,-1,[x,yr,z],[-1,0,0],1.2,.44,cR)}
+ mouth('01',1,[30464,-17840,2854],[0,-1,0],1.2,.44,cS);mouth('01',-1,[35904,-15483,2854],[1,0,0],1.2,.44,cR);
+ mouth('05',1,[1340,-15850,1854],[0,-1,0],1.2,.44,cS);mouth('05',-1,[3800,-15850,1854],[0,-1,0],1.2,.44,cR);
+ mouth('oa',1,[5872,-5215,1578],[1,0,0],1.36,.3,0x1f9d55);mouth('oa',-1,[484,-5215,930],[-1,0,0],1.1,.95,0x6f8794);
+ // s runs 0 at the mouth to 1 outside; uDir +1 blows out, -1 draws in
+ const clockU={value:0},pxU={value:600};
+ const HEADV=`uniform float uT,uDir,uW,uH;uniform vec3 uO,uD;const float L=2.7;vec3 side(){return normalize(cross(uD,vec3(0.,0.,1.)));}
+  float drop(float s){return uDir>0.?-.34*s*s:0.;}float wide(float s){return 1.+.45*s;}`;
+ const FADE=`float ends(float s){return smoothstep(0.,.14,s)*(1.-smoothstep(.5,1.,s));}`;
+ const mat=(x,vs,fs)=>new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uT:clockU,uOn:{value:0},uDir:{value:x.kind},uW:{value:x.w},uH:{value:x.h},uO:{value:x.o},uD:{value:x.d},uPx:pxU,uC:{value:new T.Color(x.color)}},vertexShader:HEADV+vs,fragmentShader:'uniform float uT,uOn,uDir;uniform vec3 uC;'+FADE+fs});
+ const line=x=>{const rows=x.h>.6?3:2,cols=6,n=44,P0=[],I=[];let b=0;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){for(let i=0;i<=n;i++)for(const e of [-1,1])P0.push(i/n,(c/(cols-1)-.5)+(r%2?.04:-.04),(r/(rows-1)-.5)*.9+e*10);for(let i=0;i<n;i++){const k=b+i*2;I.push(k,k+1,k+2,k+1,k+3,k+2)}b+=(n+1)*2}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P0,3));g.setIndex(I);
+  return new T.Mesh(g,mat(x,`varying float vS,vE,vK;vec3 at(float s,float c,float r){float ph=c*9.+r*4.;float w=sin(s*8.5-uDir*uT*2.1+ph)*.085*smoothstep(0.,.4,s);return uO+uD*(s*L-.25)+side()*(c*uW*wide(s)+w*.35)+vec3(0.,0.,r*uH*wide(s)+w+drop(s));}
+   void main(){float s=position.x,c=position.y,e=position.z>0.?1.:-1.,r=position.z-e*10.;vec3 p=at(s,c,r),q=at(s+.02,c,r);vec4 m=viewMatrix*vec4(p,1.),n=viewMatrix*vec4(q,1.);vec2 t=normalize(n.xy-m.xy+1e-5);m.xy+=vec2(-t.y,t.x)*e*.021;vS=s;vE=e;vK=c*7.+r*3.;gl_Position=projectionMatrix*m;}`,
+   `varying float vS,vE,vK;void main(){float pulse=.62+.38*sin(vS*7.-uDir*uT*2.1+vK);float a=ends(vS)*pulse*(1.-vE*vE*.75)*uOn;gl_FragColor=vec4(uC,a);}`))};
+ const mist=x=>{const n=64,a=[];let q=.37;const rnd=()=>(q=(q*16807.13+.137)%1);for(let i=0;i<n;i++)a.push((i+rnd()*.6)/n,rnd()-.5,rnd()-.5);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));
+  return new T.Points(g,mat(x,`uniform float uPx;varying float vS;void main(){float s=fract(position.x+uT*.16);if(uDir<0.)s=1.-s;vec3 p=uO+uD*(s*L-.15)+side()*position.y*uW*wide(s)*.95+vec3(0.,0.,position.z*uH*wide(s)*1.2+drop(s)+sin(uT*.8+position.x*40.)*.05);vS=s;vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=uPx*(.42+.55*s)/-m.z;}`,
+   `varying float vS;void main(){float d=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(0.,1.,d));gl_FragColor=vec4(mix(uC,vec3(1.),.18),a*a*ends(vS)*.42*uOn);}`))};
+ const sheet=x=>{const nx=46,ny=14,P0=[],I=[];for(const lay of x.h>.6?[-.36,0,.36]:[-.3,.3]){const b=P0.length/3;for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)P0.push(i/nx,j/ny-.5,lay);for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const k=b+i*(ny+1)+j;I.push(k,k+1,k+ny+1,k+1,k+ny+2,k+ny+1)}}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P0,3));g.setIndex(I);
+  return new T.Mesh(g,mat(x,`varying float vS,vY,vW;void main(){float s=position.x;float w=sin(s*9.-uDir*uT*1.9+position.y*2.2+position.z*3.);vec3 p=uO+uD*(s*L-.2)+side()*position.y*uW*wide(s)+vec3(0.,0.,position.z*uH*wide(s)+w*.1*smoothstep(0.,.35,s)+drop(s));vS=s;vY=position.y;vW=w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
+   `varying float vS,vY,vW;void main(){float edge=1.-smoothstep(.32,.5,abs(vY));float a=(.16+.46*smoothstep(-.2,1.,vW))*edge*ends(vS)*uOn;gl_FragColor=vec4(uC,a);}`))};
+ const looks=AIR.map(x=>[line(x),mist(x),sheet(x)].map(o=>{o.frustumCulled=false;o.renderOrder=5;S.add(o);return o}));
+ let airLook=1;try{airLook=clamp(+localStorage.getItem('iahu-air')||1,1,3)}catch{}
+ const pickAir=document.createElement('select');pickAir.id='airlook';pickAir.setAttribute('aria-label','รูปแบบลม');pickAir.innerHTML='<option value="1">ลมแบบ 1 เส้นคลื่น</option><option value="2">ลมแบบ 2 ไอลม</option><option value="3">ลมแบบ 3 ม่านคลื่น</option>';pickAir.value=airLook;$('xray').after(pickAir);
+ pickAir.onchange=()=>{airLook=+pickAir.value;try{localStorage.setItem('iahu-air',airLook)}catch{}};
+ const flow=t=>{clockU.value=t;for(const {o,users} of pieces.values())o.visible=users.some(x=>live[x.u][x.v]>2);
+  for(const c of coils)c.m.color.lerpColors(COIL[0],COIL[1],clamp((live[c.u][c.v]||0)/12,0,1));
+  AIR.forEach((x,i)=>{const on=clamp(live[x.u].cfm/2500,0,1);looks[i].forEach((o,k)=>{o.visible=on>.02&&k===airLook-1;o.material.uniforms.uOn.value=on})})};
  // camera
  const orb=new T.OrbitControls(cam,cv);orb.enableDamping=true;orb.maxPolarAngle=1.5;orb.minDistance=3;orb.maxDistance=90;
  let go=null;const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -239,7 +270,7 @@ function scene(){
  const VIEW={all:[V(17.2,-8.6,1),18.6,-10,46],me1:[V(31.6,-9.3,1.6),10.4,-42,36],me2:[V(2.3,-9,1.1),7.6,36,36]};let view='all';
  const look=(n,cut)=>{view=n;all('[data-view]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.view===n));if(VIEW[n])aim(...VIEW[n],cut);else{const b=body[n];aim(b.c,3.9,n==='03'?-35:n==='05'?160:n==='oa'?150:-150+360,28,cut)}};
  all('[data-view]').forEach(b=>b.onclick=()=>look(b.dataset.view));fly=id=>look(id);orb.addEventListener('start',()=>go=null);
- size=()=>{const w=$('stage').clientWidth,h=$('stage').clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();look(view,true)};
+ size=()=>{const w=$('stage').clientWidth,h=$('stage').clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();pxU.value=h*R.getPixelRatio()/Math.tan(cam.fov*Math.PI/360)/2;look(view,true)};
  new ResizeObserver(()=>size()).observe($('stage'));
  const ray=new T.Raycaster(),m2=new T.Vector2(),pick=e=>{const r=cv.getBoundingClientRect();m2.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(m2,cam);return ray.intersectObjects(hit)[0]?.object.userData.id||null};
  cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!e.buttons){const id=pick(e);cv.style.cursor=id?'pointer':'grab';over(id,e)}});cv.addEventListener('pointerleave',()=>over(null));
