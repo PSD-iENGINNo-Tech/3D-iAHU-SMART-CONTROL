@@ -206,7 +206,7 @@ function scene(){
   if(k[1]==='b'){const w=new T.Mesh(new T.TorusGeometry(d*.6,d*.08,8,22),M(0xd24a34));w.position.z=d*1.8;g.add(w)}else{const w=new T.Mesh(new T.BoxGeometry(d*1.5,d*1.2,d*1.1),M(0xf0ad3e));w.position.z=d*2;g.add(w)}frame(g,at,z,x)}
  // machines
  const body={},wheels={},shells=[],hit=[],coils=[];
- const COIL=[new T.Color(0xd9dee1).convertSRGBToLinear(),new T.Color(0x1f8df0).convertSRGBToLinear()]; // idle light grey, working blue
+ const COIL=[0xd9dee1,0x86c9f7,0x1660d6].map(c=>new T.Color(c).convertSRGBToLinear()); // idle light grey, CW01 pale blue, CW02 strong blue
  const place={'01':[30014,-15483,116],'02':[29566,-10207,116],'03':[29566,-5777,116],'04':[29566,-2815,116],'05':[881,-12832,400]};
  const col=n=>n.includes('door')?0xe9eef1:n.includes('filters')?0xf4f1e4:n.includes('wheel')?0x1d78d6:n.includes('damper')?0x9fb0ba:0xb6c1c8;
  for(const u of UNITS){const g=new T.Group(),oa=u.id==='oa';root.add(g);if(!oa){g.position.set(...place[u.id]);if(u.id==='03')g.scale.y=-1}wheels[u.id]=[];
@@ -228,7 +228,8 @@ function scene(){
   for(let i=0;i<n;i++){const a=v[i],b=v[i+1],L=a.distanceTo(b),t=b.clone().sub(a).normalize(),r=dia(i)/2000+.004,p0=a.clone().addScaledVector(t,Math.min(cut(i),L*.5)),p1=b.clone().addScaledVector(t,-Math.min(cut(i+1),L*.5)),h=p0.distanceTo(p1);
    if(h>.002)piece([dir,i,r,...p0.toArray(),...p1.toArray()].join(),()=>{const g=new T.CylinderGeometry(r,r,h,16,1,true);g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),t)));g.translate((p0.x+p1.x)/2,(p0.y+p1.y)/2,(p0.z+p1.z)/2);return g},pipeM[dir],user);
    if(i<n-1&&cut(i+1)){const t2=v[i+2].clone().sub(b).normalize(),c=Math.min(cut(i+1),L*.5),q0=p1,q1=b.clone().addScaledVector(t2,Math.min(cut(i+1),b.distanceTo(v[i+2])*.5)),rb=Math.min(dia(i),dia(i+1))/2000+.004;piece(['b',dir,rb,...q0.toArray(),...q1.toArray()].join(),()=>new T.TubeGeometry(new T.QuadraticBezierCurve3(q0,b,q1),8,rb,16),pipeM[dir],user)}}}
- // air at the duct mouths, in three looks to choose from: 1 wave lines, 2 soft mist, 3 rippling sheet
+ // air: a soft rippling sheet at each duct mouth, and dashed wave lines running through the machine.
+ // Colour follows the owner's sketch: untreated air pale blue; after CW01 teal; after CW02 blue; after both coils indigo.
  const AIR=[];const mouth=(u,kind,o,d,w,h,color)=>AIR.push({u,kind,o:V3(o),d:new T.Vector3(...d),w,h,color});
  const cS=0x1b8cf2,cR=0xf08020;
  for(const [u,x,ys,yr,z] of [['04',28840,-2815,-4266,2904],['03',28840,-5777,-7357,2904],['02',28184,-10207,-12970,2854]]){mouth(u,1,[x,ys,z],[-1,0,0],1.2,.44,cS);mouth(u,-1,[x,yr,z],[-1,0,0],1.2,.44,cR)}
@@ -241,25 +242,41 @@ function scene(){
   float drop(float s){return uDir>0.?-.34*s*s:0.;}float wide(float s){return 1.+.45*s;}`;
  const FADE=`float ends(float s){return smoothstep(0.,.14,s)*(1.-smoothstep(.5,1.,s));}`;
  const mat=(x,vs,fs)=>new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uT:clockU,uOn:{value:0},uDir:{value:x.kind},uW:{value:x.w},uH:{value:x.h},uO:{value:x.o},uD:{value:x.d},uPx:pxU,uC:{value:new T.Color(x.color)}},vertexShader:HEADV+vs,fragmentShader:'uniform float uT,uOn,uDir;uniform vec3 uC;'+FADE+fs});
- const line=x=>{const rows=x.h>.6?3:2,cols=6,n=44,P0=[],I=[];let b=0;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){for(let i=0;i<=n;i++)for(const e of [-1,1])P0.push(i/n,(c/(cols-1)-.5)+(r%2?.04:-.04),(r/(rows-1)-.5)*.9+e*10);for(let i=0;i<n;i++){const k=b+i*2;I.push(k,k+1,k+2,k+1,k+3,k+2)}b+=(n+1)*2}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P0,3));g.setIndex(I);
-  return new T.Mesh(g,mat(x,`varying float vS,vE,vK;vec3 at(float s,float c,float r){float ph=c*9.+r*4.;float w=sin(s*8.5-uDir*uT*2.1+ph)*.085*smoothstep(0.,.4,s);return uO+uD*(s*L-.25)+side()*(c*uW*wide(s)+w*.35)+vec3(0.,0.,r*uH*wide(s)+w+drop(s));}
-   void main(){float s=position.x,c=position.y,e=position.z>0.?1.:-1.,r=position.z-e*10.;vec3 p=at(s,c,r),q=at(s+.02,c,r);vec4 m=viewMatrix*vec4(p,1.),n=viewMatrix*vec4(q,1.);vec2 t=normalize(n.xy-m.xy+1e-5);m.xy+=vec2(-t.y,t.x)*e*.021;vS=s;vE=e;vK=c*7.+r*3.;gl_Position=projectionMatrix*m;}`,
-   `varying float vS,vE,vK;void main(){float pulse=.62+.38*sin(vS*7.-uDir*uT*2.1+vK);float a=ends(vS)*pulse*(1.-vE*vE*.75)*uOn;gl_FragColor=vec4(uC,a);}`))};
- const mist=x=>{const n=64,a=[];let q=.37;const rnd=()=>(q=(q*16807.13+.137)%1);for(let i=0;i<n;i++)a.push((i+rnd()*.6)/n,rnd()-.5,rnd()-.5);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));
-  return new T.Points(g,mat(x,`uniform float uPx;varying float vS;void main(){float s=fract(position.x+uT*.16);if(uDir<0.)s=1.-s;vec3 p=uO+uD*(s*L-.15)+side()*position.y*uW*wide(s)*.95+vec3(0.,0.,position.z*uH*wide(s)*1.2+drop(s)+sin(uT*.8+position.x*40.)*.05);vS=s;vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;gl_PointSize=uPx*(.42+.55*s)/-m.z;}`,
-   `varying float vS;void main(){float d=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(0.,1.,d));gl_FragColor=vec4(mix(uC,vec3(1.),.18),a*a*ends(vS)*.42*uOn);}`))};
  const sheet=x=>{const nx=46,ny=14,P0=[],I=[];for(const lay of x.h>.6?[-.36,0,.36]:[-.3,.3]){const b=P0.length/3;for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)P0.push(i/nx,j/ny-.5,lay);for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){const k=b+i*(ny+1)+j;I.push(k,k+1,k+ny+1,k+1,k+ny+2,k+ny+1)}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P0,3));g.setIndex(I);
   return new T.Mesh(g,mat(x,`varying float vS,vY,vW;void main(){float s=position.x;float w=sin(s*9.-uDir*uT*1.9+position.y*2.2+position.z*3.);vec3 p=uO+uD*(s*L-.2)+side()*position.y*uW*wide(s)+vec3(0.,0.,position.z*uH*wide(s)+w*.1*smoothstep(0.,.35,s)+drop(s));vS=s;vY=position.y;vW=w;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
    `varying float vS,vY,vW;void main(){float edge=1.-smoothstep(.32,.5,abs(vY));float a=(.16+.46*smoothstep(-.2,1.,vW))*edge*ends(vS)*uOn;gl_FragColor=vec4(uC,a);}`))};
- const looks=AIR.map(x=>[line(x),mist(x),sheet(x)].map(o=>{o.frustumCulled=false;o.renderOrder=5;S.add(o);return o}));
- let airLook=1;try{airLook=clamp(+localStorage.getItem('iahu-air')||1,1,3)}catch{}
- const pickAir=document.createElement('select');pickAir.id='airlook';pickAir.setAttribute('aria-label','รูปแบบลม');pickAir.innerHTML='<option value="1">ลมแบบ 1 เส้นคลื่น</option><option value="2">ลมแบบ 2 ไอลม</option><option value="3">ลมแบบ 3 ม่านคลื่น</option>';pickAir.value=airLook;$('xray').after(pickAir);
- pickAir.onchange=()=>{airLook=+pickAir.value;try{localStorage.setItem('iahu-air',airLook)}catch{}};
+ const TONE={raw:0x7fd4ff,cw1:0x00a3c7,cw2:0x1250e6,both:0x3d00b8};
+ const toneOf=(u,zone)=>{const f=units[u].fn,c=cfg[UNITS.find(x=>x.id===u).type][f]||{},one=c.v1>0,two=u==='oa'?false:c.v2>0;
+  if(zone==='in')return TONE.raw;if(u==='oa')return !one?TONE.raw:f==='pre'?TONE.cw1:TONE.cw2;
+  return zone==='mid'?(one?TONE.cw1:TONE.raw):one&&two?TONE.both:two?TONE.cw2:one?TONE.cw1:TONE.raw};
+ const waves=[]; // each: one zone of one unit
+ const wave=(u,zone,paths,wid=.03)=>{const P0=[],Q0=[],E0=[],M0=[],I=[];let b=0,len=0;for(const {pts,flat,phase=0} of paths){const c=new T.CatmullRomCurve3(pts,false,'catmullrom',.25),L=c.getLength(),n=Math.max(24,Math.ceil(L*46)),out=[];len=Math.max(len,L);
+   for(let i=0;i<=n;i++){const t=i/n,p=c.getPointAt(t),g=c.getTangentAt(t),d=flat||new T.Vector3().crossVectors(g,new T.Vector3(0,1,0)).normalize();out.push(p.addScaledVector(d,Math.sin(t*L*17+phase)*.034*Math.min(1,t*L*6,(1-t)*L*6)))}
+   for(let i=0;i<=n;i++){const o=out[i],k=i<n?out[i+1]:out[i].clone().multiplyScalar(2).sub(out[i-1]);for(const e of [-1,1]){P0.push(o.x,o.y,o.z);Q0.push(k.x,k.y,k.z);E0.push(e);M0.push(i/n*L)}}
+   for(let i=0;i<n;i++){const k=b+i*2;I.push(k,k+1,k+2,k+1,k+3,k+2)}b+=(n+1)*2}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P0,3));g.setAttribute('nxt',new T.Float32BufferAttribute(Q0,3));g.setAttribute('e',new T.Float32BufferAttribute(E0,1));g.setAttribute('m',new T.Float32BufferAttribute(M0,1));g.setIndex(I);
+  const o=new T.Mesh(g,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{uT:clockU,uOn:{value:0},uC:{value:new T.Color(TONE.raw)}},
+   vertexShader:`attribute vec3 nxt;attribute float e,m;varying float vM;void main(){vec4 a=viewMatrix*vec4(position,1.),b=viewMatrix*vec4(nxt,1.);vec2 t=normalize(b.xy-a.xy+1e-6);a.xy+=vec2(-t.y,t.x)*e*${(wid/2).toFixed(4)};vM=m;gl_Position=projectionMatrix*a;}`,
+   fragmentShader:`uniform float uT,uOn;uniform vec3 uC;varying float vM;void main(){float d=fract(vM/.24-uT*1.3);gl_FragColor=vec4(uC,smoothstep(0.,.07,d)*(1.-smoothstep(.64,.71,d))*uOn);}`}));
+  o.frustumCulled=false;o.renderOrder=6;S.add(o);waves.push({u,zone,o})};
+ const Z=new T.Vector3(0,0,1),four=[420,780,1140,1500];
+ for(const u of ['01','02','03','04','05']){const [X,Y,H]=place[u],f=u==='03'?-1:1,W=(x,y,z)=>new T.Vector3((X+x)/1000,(Y+y*f)/1000,(H+z)/1000),side=u==='05';
+  // return box to CW01, CW01 to CW02, CW02 to the fan wall, fan section to the supply collar; local mm along the unit
+  wave(u,'in',four.map((z,i)=>({phase:i,...(side?{flat:Z,pts:[W(3270,-790,570+i*120),W(3270,-420,660+(z-660)*.4),W(3180,-90,z),W(2990,0,z),W(2660,0,z)]}:{pts:[W(3390-i*95,0,1830),W(3390-i*95,0,z+150),W(3320-i*95,0,z+25),W(3190-i*95,0,z),W(2660,0,z)]})})));
+  wave(u,'mid',four.map((z,i)=>({phase:i,pts:[W(2420,0,z),W(2090,0,z),W(1760,0,z)]})));
+  wave(u,'out',four.map((z,i)=>({phase:i,pts:[W(1520,0,z),W(1250,0,z),W(985,0,z)]})));
+  wave(u,'out',[-1,0,1].map(i=>({phase:i,...(side?{flat:Z,pts:[W(600,0,850+i*260),W(500,-250,800+i*200),W(470,-520,750+i*150),W(470,-790,750+i*150)]}:{pts:[W(610,i*380,980),W(500,i*380,1180),W(450,i*380,1420),W(450,i*380,1830)]})})))}
+ {const W=(x,z)=>new T.Vector3((3284-x)/1000,-5.215,(116+z)/1000),h=[400,720,1040,1360];
+  wave('oa','in',h.map((z,i)=>({phase:i,pts:[W(2740,z),W(2200,z),W(1690,z)]})));wave('oa','out',h.map((z,i)=>({phase:i,pts:[W(1450,z),W(1200,z),W(930,z)]})));wave('oa','out',[-1,0,1].map(i=>({phase:i,pts:[W(600,900+i*330),W(330,900+i*270),W(20,900+i*220)]})))}
+ // three lines at every duct mouth, drawn in for return and out for supply
+ for(const x of AIR){const sd=new T.Vector3().crossVectors(x.d,Z).normalize(),flat=sd.clone().add(new T.Vector3(0,0,.8)).normalize(),at=(k,c)=>x.o.clone().addScaledVector(x.d,k).addScaledVector(sd,c*x.w*.72);
+  wave(x.u,x.kind>0?'out':'in',[-.5,0,.5].map(c=>{const p=[at(-.3,c),at(.6,c),at(1.6,c)];return {flat,pts:x.kind>0?p:p.reverse()}}),.036)}
+ const sheets=AIR.map(x=>{const o=sheet(x);o.frustumCulled=false;o.renderOrder=5;S.add(o);return o}),want=new T.Color();
  const flow=t=>{clockU.value=t;for(const {o,users} of pieces.values())o.visible=users.some(x=>live[x.u][x.v]>2);
-  for(const c of coils)c.m.color.lerpColors(COIL[0],COIL[1],clamp((live[c.u][c.v]||0)/12,0,1));
-  AIR.forEach((x,i)=>{const on=clamp(live[x.u].cfm/2500,0,1);looks[i].forEach((o,k)=>{o.visible=on>.02&&k===airLook-1;o.material.uniforms.uOn.value=on})})};
+  for(const c of coils){const tone=c.u==='oa'?(units.oa.fn==='pre'?1:2):c.v==='v1'?1:2;c.m.color.lerpColors(COIL[0],COIL[tone],clamp((live[c.u][c.v]||0)/12,0,1))}
+  const paint=(o,u,zone,k)=>{const on=clamp(live[u].cfm/2500,0,1);o.visible=on>.02;o.material.uniforms.uOn.value=on*k;o.material.uniforms.uC.value.lerp(want.set(toneOf(u,zone)),.06)};
+  for(const w of waves)paint(w.o,w.u,w.zone,1);AIR.forEach((x,i)=>paint(sheets[i],x.u,x.kind>0?'out':'in',.55))};
  // camera
  const orb=new T.OrbitControls(cam,cv);orb.enableDamping=true;orb.maxPolarAngle=1.5;orb.minDistance=3;orb.maxDistance=90;
  let go=null;const V=(x,y,z)=>new T.Vector3(x,y,z);
